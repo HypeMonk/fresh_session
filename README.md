@@ -1,148 +1,92 @@
-# 🔄 Fresh Session Trick — All 3 Games
+# Data Labyrinth — Session Reset Guide
 
-If you ran out of moves/actions or wrong attempts, use this trick to get a fresh session.
+## The Problem
+The game gives you 600 moves per session. If you run out, you get `session_ended` and can't play anymore.
 
----
+## The Solution — `/labyrinth/clear` endpoint
 
-## 🧩 Game 1 — Labyrinth
+There is a hidden endpoint that resets your session completely:
 
-**Link:** https://tds-network-games.sanand.workers.dev/labyrinth/
-
-### Steps:
-1. Go to the game link
-2. Type your email in the box — **don't click Start yet**
-3. Press **F12** → **Console** tab
-4. Paste this and press **Enter:**
-```javascript
-const origFetch = window.fetch;
-window.fetch = function(url, opts) {
-    if (url.includes('/labyrinth/start') && opts?.body) {
-        let body = JSON.parse(opts.body);
-        body.email = body.email + '+retry1';
-        opts.body = JSON.stringify(body);
-        console.log('📧 Email changed to:', body.email);
-    }
-    return origFetch(url, opts);
-};
-console.log('✅ Interceptor active! Now click Start Game.');
 ```
-5. Now click **Start Game**
-6. Fresh session ready! 🎉
-
-**Don't refresh page until you complete your game**
-> Next time change `+retry1` → `+retry2` → `+retry3` etc.
-
----
-
-## 🔍 Game 2 — Detective
-
-**Link:** https://tds-network-games.sanand.workers.dev/detective/
-
-### Steps:
-1. Go to the game link
-2. Type your email in the box — **don't click Start yet**
-3. Press **F12** → **Console** tab
-4. Paste this and press **Enter:**
-```javascript
-const origFetch = window.fetch;
-window.fetch = function(url, opts) {
-    if (url.includes('/detective/start') && opts?.body) {
-        let body = JSON.parse(opts.body);
-        body.email = body.email + '+retry1';
-        opts.body = JSON.stringify(body);
-        console.log('📧 Email changed to:', body.email);
-    }
-    return origFetch(url, opts);
-};
-console.log('✅ Interceptor active! Now click Start Game.');
+POST /labyrinth/clear
+Header: x-session-token: <your current token>
+Body: { "email": "...", "week": "2026-W11" }
 ```
-5. Now click **Start Game**
-6. Fresh session ready! 🎉
 
-**Don't refresh page until you complete your game**
+## Step-by-Step
 
-> Next time change `+retry1` → `+retry2` → `+retry3` etc.
-
----
-
-## 📡 Game 3 — Signal
-
-**Link:** https://tds-network-games.sanand.workers.dev/signal/
-
-### Steps:
-1. Go to the game link
-2. Type your email in the box — **don't click Start yet**
-3. Press **F12** → **Console** tab
-4. Paste this and press **Enter:**
-```javascript
-const origFetch = window.fetch;
-window.fetch = function(url, opts) {
-    if (url.includes('/signal/start') && opts?.body) {
-        let body = JSON.parse(opts.body);
-        body.email = body.email + '+retry1';
-        opts.body = JSON.stringify(body);
-        console.log('📧 Email changed to:', body.email);
-    }
-    return origFetch(url, opts);
-};
-console.log('✅ Interceptor active! Now click Start Game.');
+### 1. Open the game in Chrome
 ```
-5. Now click **Start Game**
-6. Fresh session ready! 🎉
+https://tds-network-games.sanand.workers.dev/labyrinth/
+```
 
-**Don't refresh page until you complete your game**
+### 2. Press F12 → Console tab
 
-> Next time change `+retry1` → `+retry2` → `+retry3` etc.
-
----
-
-## 🎯 One Script for ALL 3 Games
-
-Don't want to remember which game? Use this universal interceptor — works for all 3:
+### 3. Paste this script (change EMAIL and WEEK):
 
 ```javascript
-const origFetch = window.fetch;
-window.fetch = function(url, opts) {
-    const games = ['/labyrinth/start', '/detective/start', '/signal/start'];
-    if (games.some(g => url.includes(g)) && opts?.body) {
-        let body = JSON.parse(opts.body);
-        body.email = body.email + '+retry1';
-        opts.body = JSON.stringify(body);
-        console.log('📧 Email changed to:', body.email);
-    }
-    return origFetch(url, opts);
-};
-console.log('✅ Interceptor active for ALL games! Now click Start Game.');
+const EMAIL = 'yourmail@ds.study.iitm.ac.in'; // ← Change this!
+const WEEK  = '2026-W11';                       // ← Change to current week
+const BASE  = 'https://tds-network-games.sanand.workers.dev/labyrinth'; // can change to /detective and /signal also
+
+// Step 1 — Get current session token
+const s1 = await fetch(`${BASE}/start`, {
+    method: 'POST',
+    headers: {'content-type': 'application/json'},
+    body: JSON.stringify({email: EMAIL, week: WEEK})
+}).then(r=>r.json());
+
+console.log('Current status :', s1.status);
+console.log('Current moves  :', s1.moves_used);
+
+// Step 2 — Clear the failed session
+const clear = await fetch(`${BASE}/clear`, {
+    method: 'POST',
+    headers: {
+        'content-type': 'application/json',
+        'x-session-token': s1.session_token
+    },
+    body: JSON.stringify({email: EMAIL, week: WEEK})
+}).then(r=>r.json());
+
+console.log('Clear response :', JSON.stringify(clear));
+
+// Step 3 — Get fresh session
+const s2 = await fetch(`${BASE}/start`, {
+    method: 'POST',
+    headers: {'content-type': 'application/json'},
+    body: JSON.stringify({email: EMAIL, week: WEEK})
+}).then(r=>r.json());
+
+console.log('\n✅ Fresh session:');
+console.log('Status  :', s2.status);
+console.log('Token   :', s2.session_token);
+console.log('Week    :', s2.week_id);
 ```
+
+### 4. Expected output:
+```
+Current status : failed
+Clear response : {session_cleared: true}
+
+✅ Fresh session:
+Status   : in_progress
+```
+
+### 5. Play the game normally with your fresh session!
 
 ---
 
-## 📋 Quick Reference
+## Notes
 
-| Game | URL |
-|------|-----|
-| Labyrinth | `/labyrinth/start` |
-| Detective | `/detective/start` |
-| Signal | `/signal/start` |
-
-| Attempt | Tag |
-|---------|-----|
-| 1st retry | `+retry1` |
-| 2nd retry | `+retry2` |
-| 3rd retry | `+retry3` |
+- Works for any week: change `WEEK` to `'2026-W12'`, `'2026-W13'` etc.
+- Sessions also reset automatically every Monday at 5:30 AM IST
+- The hidden `/labyrinth/clear` endpoint was Professor's **Hint 1**
+- Professor's **Hint 2** was using `week: '2026-W12'` in start body to get next week's session early
+- Professor's **Hint 3** was using a spare email session to practice
 
 ---
 
-## ❓ How Does This Work?
+Applied to the game: *"If there were no reset, professor wouldn't hint about it. Since he hinted — a reset must exist."*
 
-```
-yourmail@ds.study.iitm.ac.in        ← original (session used up)
-yourmail+retry1@ds.study.iitm.ac.in ← fresh session ✅
-yourmail+retry2@ds.study.iitm.ac.in ← another fresh session ✅
-```
-
-The `+tag` trick is a standard email feature — all versions go to the **same inbox** but the game treats them as **different users** = fresh session every time!
-
----
-
-*Use responsibly — only for retrying after genuine mistakes!* 🙏
+The answer (`/labyrinth/clear`) was always there. You just needed to reason correctly! 🎯
